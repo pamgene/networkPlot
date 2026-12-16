@@ -40,7 +40,7 @@ network was built from; the universe is restricted to them. \code{NULL}
 \item{min_pw_kin}{Minimum kinase-universe kinases for a pathway to be
 tested.}
 
-\item{csv_p_cutoff}{\code{all} keeps the tested pathways with p below this.}
+\item{csv_p_cutoff}{\code{pathways} keeps the tested pathways with p below this.}
 
 \item{selector_p, selector_max, selector_fdr}{The selector rule, see above.}
 
@@ -55,13 +55,10 @@ mutant/defect or infection, applied with this run's kinase universe
 A list:
 \itemize{
 \item \code{enrichment}: every pathway of \code{pathway_table} (tested or not), sorted by p;
-\item \code{all}: the tested pathways with p < \code{csv_p_cutoff} -- \code{pw_id}, \code{pw_name},
+\item \code{pathways}: the tested pathways with p < \code{csv_p_cutoff} -- \code{pw_id}, \code{pw_name},
 \code{category}, \code{n_hits}, \code{hits} (";"-joined names), \code{pw_size_ukadb} (K),
-\code{p_value}, \code{fdr}, \code{in_selector};
-\item \code{short}: the selected pathways (\code{in_selector}), one row per distinct
-hit list: the pathway with the smallest p (on equal p the first by
-name); the other selected pathways with the same hits in
-\code{also_matches};
+\code{p_value}, \code{fdr}, \code{in_selector} (selected), \code{also_matches} (other
+pathways that qualify with exactly the same hits, "; "-joined);
 \item \code{params}: \code{parameter}, \code{value}, \code{meaning};
 \item \code{unmapped}: input kinase names without a UniProt ID.
 }
@@ -84,7 +81,9 @@ pathway -- a kinase outside every tested pathway can never be a hit.
 p = P(X >= k) = \code{phyper(k - 1, K, N - K, n, lower.tail = FALSE)}.
 \item \strong{Selector} (\code{in_selector}): tested, p < \code{selector_p} and >=
 \code{min_n_hits} hits; when more than \code{selector_max} pass that, also FDR <
-\code{selector_fdr}.
+\code{selector_fdr}. Of several such pathways with exactly the same hits only
+one is selected, the one with the smallest p (on equal p the first by
+name); it names the others in \code{also_matches}.
 }
 
 Kinases are matched to the pathway table by UniProt ID. A kinase without

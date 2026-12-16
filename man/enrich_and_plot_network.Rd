@@ -26,9 +26,9 @@ enrich_and_plot_network(
 \item{title}{Network title, shown as the widget heading.}
 
 \item{out_dir}{If given, write the pathway CSVs to its \code{Network_pathways}
-subfolder (\code{\link[=network_pathways_dir]{network_pathways_dir()}}): \verb{pathways_<label>_all.csv},
-\verb{pathways_<label>.csv} (the selected pathways, one per hit list) and
-\verb{pathways_<label>_pw_params.csv}. Requires \code{label}.}
+subfolder (\code{\link[=network_pathways_dir]{network_pathways_dir()}}): \verb{pathways_<label>.csv} (tested
+pathways with p < \code{csv_p_cutoff}; \code{in_selector} marks the selected ones)
+and \verb{pathways_<label>_pw_params.csv}. Requires \code{label}.}
 
 \item{label}{Filename stem -- use \code{"<comparison>_spec<cutoff>"} so
 \code{\link[=plot_pathway_heatmaps_dir]{plot_pathway_heatmaps_dir()}} can parse it back.}

@@ -47,7 +47,9 @@ network_roles <- function(nodes) {
 #'   p = P(X >= k) = `phyper(k - 1, K, N - K, n, lower.tail = FALSE)`.
 #' - **Selector** (`in_selector`): tested, p < `selector_p` and >=
 #'   `min_n_hits` hits; when more than `selector_max` pass that, also FDR <
-#'   `selector_fdr`.
+#'   `selector_fdr`. Of several such pathways with exactly the same hits only
+#'   one is selected, the one with the smallest p (on equal p the first by
+#'   name); it names the others in `also_matches`.
 #'
 #' Kinases are matched to the pathway table by UniProt ID. A kinase without
 #' a `uniprot` value is looked up by `name` in `universe`; kinases that
@@ -66,7 +68,7 @@ network_roles <- function(nodes) {
 #' @param min_n_hits Minimum hits for a pathway to enter the selector.
 #' @param min_pw_kin Minimum kinase-universe kinases for a pathway to be
 #'   tested.
-#' @param csv_p_cutoff `all` keeps the tested pathways with p below this.
+#' @param csv_p_cutoff `pathways` keeps the tested pathways with p below this.
 #' @param selector_p,selector_max,selector_fdr The selector rule, see above.
 #' @param include_disease,normal_members Filter for pathways with
 #'   mutant/defect or infection, applied with this run's kinase universe
@@ -76,13 +78,10 @@ network_roles <- function(nodes) {
 #'
 #' @return A list:
 #'   - `enrichment`: every pathway of `pathway_table` (tested or not), sorted by p;
-#'   - `all`: the tested pathways with p < `csv_p_cutoff` -- `pw_id`, `pw_name`,
+#'   - `pathways`: the tested pathways with p < `csv_p_cutoff` -- `pw_id`, `pw_name`,
 #'     `category`, `n_hits`, `hits` (";"-joined names), `pw_size_ukadb` (K),
-#'     `p_value`, `fdr`, `in_selector`;
-#'   - `short`: the selected pathways (`in_selector`), one row per distinct
-#'     hit list: the pathway with the smallest p (on equal p the first by
-#'     name); the other selected pathways with the same hits in
-#'     `also_matches`;
+#'     `p_value`, `fdr`, `in_selector` (selected), `also_matches` (other
+#'     pathways that qualify with exactly the same hits, "; "-joined);
 #'   - `params`: `parameter`, `value`, `meaning`;
 #'   - `unmapped`: input kinase names without a UniProt ID.
 #' @export
@@ -130,14 +129,14 @@ enrich_kinases <- function(kinases,
     !is.na(enrichment$p_value) & enrichment$p_value < selector_p
   many <- sum(pass) > selector_max
   enrichment$in_selector <- pass & (!many | enrichment$fdr < selector_fdr)
+  enrichment <- keep_one_per_hit_list(enrichment)
   selector_rule <- if (many) {
     sprintf("p < %g and >= %d hits: %d pathways (more than %d), so only those with FDR < %g",
             selector_p, min_n_hits, sum(pass), selector_max, selector_fdr)
   } else sprintf("p < %g and >= %d hits", selector_p, min_n_hits)
 
-  all <- enrichment[enrichment$status == "tested" & enrichment$p_value < csv_p_cutoff, ]
-  all$status <- NULL
-  short <- pick_one_per_hit_list(all[all$in_selector, ])
+  pathways <- enrichment[enrichment$status == "tested" & enrichment$p_value < csv_p_cutoff, ]
+  pathways$status <- NULL
 
   params <- tibble::tribble(
     ~parameter, ~value, ~meaning,
@@ -150,8 +149,8 @@ enrich_kinases <- function(kinases,
       sprintf("UKAdb kinases in the interactome (%d of %d)", nrow(uni), nrow(universe)), "kinase universe",
     "n_pw_tested", as.character(length(tested_ids)), "pathways with at least min_pw_kin universe kinases",
     "min_pw_kin", as.character(min_pw_kin), "minimum universe kinases for a pathway to be tested",
-    "min_n_hits", as.character(min_n_hits), "minimum hits for the one-pathway-per-hit-list table and the selector",
-    "csv_p_cutoff", format(csv_p_cutoff), "the _all table keeps tested pathways with p below this",
+    "min_n_hits", as.character(min_n_hits), "minimum hits for a pathway to be selected",
+    "csv_p_cutoff", format(csv_p_cutoff), "the pathways CSV keeps tested pathways with p below this",
     "selector_rule", selector_rule,
       sprintf("p < %g and >= min_n_hits; when more than %d pass, also FDR < %g", selector_p, selector_max, selector_fdr),
     "test", "one-sided Fisher (hypergeometric)", "p = P(X >= k) = phyper(k - 1, K, N - K, n, lower.tail = FALSE)",
@@ -161,29 +160,26 @@ enrich_kinases <- function(kinases,
     "disease_excluded", paste(attr(pathway_table, "disease_excluded"), collapse = "; "),
       "mutant/defect pathways left out: all their universe kinases are in their normal counterpart"
   )
-  list(enrichment = enrichment, all = all, short = short, params = params, unmapped = unmapped)
+  list(enrichment = enrichment, pathways = pathways, params = params, unmapped = unmapped)
 }
 
-#' One pathway per distinct hit list
+#' Select one pathway per distinct hit list
 #'
-#' The smallest p wins, on equal p the first by name; the other pathways
-#' with the same hits go into `also_matches`. Within one network the same
-#' hits mean the same k, n and N, so the smallest p is the smallest
-#' (best-covered) pathway -- a pathway-intrinsic rule, so the pick is the
-#' same in every comparison.
+#' Among the pathways in the selector with the same hits, the smallest p
+#' keeps `in_selector`, on equal p the first by name; its `also_matches`
+#' names the others. Within one network the same hits mean the same k, n and
+#' N, so the smallest p is the smallest (best-covered) pathway -- a
+#' pathway-intrinsic rule, so the pick is the same in every comparison.
+#' @param enrichment Pathways sorted by p and name, with `in_selector`.
 #' @keywords internal
-pick_one_per_hit_list <- function(all) {
-  if (nrow(all) == 0) {
-    all$also_matches <- character()
-    return(all)
+keep_one_per_hit_list <- function(enrichment) {
+  enrichment$also_matches <- NA_character_
+  sel <- which(enrichment$in_selector)
+  for (same in split(sel, enrichment$hits[sel])) {
+    enrichment$also_matches[same[1]] <- if (length(same) > 1) paste(enrichment$pw_name[same[-1]], collapse = "; ") else NA_character_
+    enrichment$in_selector[same[-1]] <- FALSE
   }
-  all %>%
-    dplyr::group_by(.data$hits) %>%
-    dplyr::arrange(.data$p_value, .data$pw_name, .by_group = TRUE) %>%
-    dplyr::mutate(also_matches = paste(.data$pw_name[-1], collapse = "; ")) %>%
-    dplyr::slice(1) %>%
-    dplyr::ungroup() %>%
-    dplyr::arrange(.data$p_value, .data$pw_name)
+  enrichment
 }
 
 #' Pathway-enrich a network
@@ -194,9 +190,9 @@ pick_one_per_hit_list <- function(all) {
 #'
 #' @param nodes The network's node table.
 #' @param out_dir If given, write the pathway CSVs to its `Network_pathways`
-#'   subfolder ([network_pathways_dir()]): `pathways_<label>_all.csv`,
-#'   `pathways_<label>.csv` (the selected pathways, one per hit list) and
-#'   `pathways_<label>_pw_params.csv`. Requires `label`.
+#'   subfolder ([network_pathways_dir()]): `pathways_<label>.csv` (tested
+#'   pathways with p < `csv_p_cutoff`; `in_selector` marks the selected ones)
+#'   and `pathways_<label>_pw_params.csv`. Requires `label`.
 #' @param label Filename stem -- use `"<comparison>_spec<cutoff>"` so
 #'   [plot_pathway_heatmaps_dir()] can parse it back.
 #' @param ... Passed to [enrich_kinases()] (`pathway_table`,
@@ -216,7 +212,7 @@ enrich_network <- function(nodes, out_dir = NULL, label = NULL, ...) {
 
   ids <- node_ids(nodes, args$universe)
   res <- do.call(enrich_kinases, c(list(kinases = ids[network_roles(nodes) == "input", ]), args))
-  res$nodes <- join_pathway_column(nodes, ids$uniprot, res$short, args$pathway_table)
+  res$nodes <- join_pathway_column(nodes, ids$uniprot, res$pathways, args$pathway_table)
   if (!is.null(out_dir)) write_pathway_csvs(res, network_pathways_dir(out_dir), label)
   res
 }
@@ -233,7 +229,7 @@ enrich_network <- function(nodes, out_dir = NULL, label = NULL, ...) {
 #' @param raw_uka Raw UKA data as read by
 #'   [networkGen::load_uka_dataset_files()].
 #' @param out_dir If given, write per comparison to `<out_dir>/UKA_pathways/`
-#'   the three pathway CSVs (`pathways_uka_<comparison>_spec<cutoff>*.csv`).
+#'   the pathway CSVs (`pathways_uka_<comparison>_spec<cutoff>*.csv`).
 #'   For heatmaps pass the result to [plot_uka_pathway_heatmaps()].
 #' @param comparison_col,spec_cutoff,perc_cutoff,rank_uka_abs Input filter,
 #'   as for [networkGen::build_network_grid()]. One value each.
@@ -291,8 +287,8 @@ node_ids <- function(nodes, universe) {
 #'
 #' Commas inside a pathway name are dropped: [plot_network()] splits on ",".
 #' @keywords internal
-join_pathway_column <- function(nodes, uniprot, short, pathway_table) {
-  sel <- short[short$in_selector, ]
+join_pathway_column <- function(nodes, uniprot, pathways, pathway_table) {
+  sel <- pathways[pathways$in_selector, ]
   nodes$pathway <- vapply(uniprot, function(id) {
     if (is.na(id)) return(NA_character_)
     pw <- sel$pw_name[sel$pw_id %in% pathway_table$pathway_id[pathway_table$uniprot == id]]
@@ -304,8 +300,7 @@ join_pathway_column <- function(nodes, uniprot, short, pathway_table) {
 #' @keywords internal
 write_pathway_csvs <- function(res, dir, label) {
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-  readr::write_csv(res$all, file.path(dir, paste0("pathways_", label, "_all.csv")))
-  readr::write_csv(res$short, file.path(dir, paste0("pathways_", label, ".csv")))
+  readr::write_csv(res$pathways, file.path(dir, paste0("pathways_", label, ".csv")))
   readr::write_csv(res$params, file.path(dir, paste0("pathways_", label, "_pw_params.csv")))
   invisible(dir)
 }

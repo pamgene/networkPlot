@@ -19,7 +19,7 @@ enrich_uka(
 \code{\link[networkGen:load_uka_dataset_files]{networkGen::load_uka_dataset_files()}}.}
 
 \item{out_dir}{If given, write per comparison to \verb{<out_dir>/UKA_pathways/}
-the three pathway CSVs (\verb{pathways_uka_<comparison>_spec<cutoff>*.csv}).
+the pathway CSVs (\verb{pathways_uka_<comparison>_spec<cutoff>*.csv}).
 For heatmaps pass the result to \code{\link[=plot_uka_pathway_heatmaps]{plot_uka_pathway_heatmaps()}}.}
 
 \item{comparison_col, spec_cutoff, perc_cutoff, rank_uka_abs}{Input filter,

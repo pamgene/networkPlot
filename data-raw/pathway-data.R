@@ -11,7 +11,7 @@
 #   ukadb_0.6.0_kinases.csv              UKAdb 0.6.0 kinase list (Kinase_Name, Kinase_UniprotID, ...)
 #
 # Built in the Network_generation repo by
-#   Rscript tools/build_reactome_pathway_table.R <reactome folder> [<Reactome release>]
-# (Reactome flat files + Reactome ContentService for the disease flags) and copied here unchanged
-# from Network_generation/data/. To update: rebuild there, then copy the five files into
-# inst/extdata and re-run the tests.
+#   Rscript tools/build_reactome_pathway_table.R <reactome folder> [<Reactome release>] [<output folder>]
+# (Reactome flat files + Reactome ContentService for the disease flags), which writes the four
+# reactome_v2_* files into this folder (default output: ../networkPlot/inst/extdata). Re-run the tests
+# afterwards. This is the only copy of these files; Network_generation reads them from this package.

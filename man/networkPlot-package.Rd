@@ -23,5 +23,10 @@ the kinase-by-pathway heatmaps.
 \author{
 \strong{Maintainer}: Dora Schuller \email{dschuller@pamgene.com}
 
+Authors:
+\itemize{
+  \item Dora Schuller \email{dschuller@pamgene.com}
+}
+
 }
 \keyword{internal}

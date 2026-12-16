@@ -1,19 +1,18 @@
 Package: networkPlot
 Title: Pathway Enrichment and Visualisation of Kinase Networks
-Version: 0.1.0
+Version: 0.2.0
 Authors@R:
     person("Dora", "Schuller", email = "dschuller@pamgene.com",
            role = c("aut", "cre"))
 Description: Pathway enrichment (one-sided Fisher with Benjamini-Hochberg
     correction on Reactome v2, against the kinases UKA can predict) of the
-    input kinases of a kinase network built by networkGen (or of UKA data
-    directly), the interactive visNetwork HTML rendering of the network, and
+    input kinases of a kinase network (PCSF networks built by networkGen,
+    SIGNOR networks) or of UKA data directly, the interactive visNetwork HTML rendering of the network, and
     kinase-by-pathway heatmaps. Every styling choice for the HTML lives in a
     single theme object.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
 Depends:
     R (>= 4.1)
 Imports:
@@ -39,3 +38,4 @@ Suggests:
 VignetteBuilder:
     knitr
 Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.0

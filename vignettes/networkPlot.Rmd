@@ -69,19 +69,17 @@ they are not drawn from the UKA kinase list.
 res <- enrich_network(nodes)
 ```
 
-`res$all` holds every tested pathway with p < 0.1; `res$short` the selected
-pathways, one per hit list (the smallest p; the others with the same hits in
-`also_matches`):
+`res$pathways` holds every tested pathway with p < 0.1; `in_selector` marks
+the selected ones:
 
 ```{r enrich-table, echo = FALSE}
-knitr::kable(head(res$short[, c("pw_name", "category", "n_hits", "hits", "pw_size_ukadb", "p_value", "fdr", "in_selector")], 3),
-             digits = 4, row.names = FALSE, caption = "Selected pathways, one per hit list (first 3 rows)")
+knitr::kable(head(res$pathways[res$pathways$in_selector, c("pw_name", "category", "n_hits", "hits", "pw_size_ukadb", "p_value", "fdr", "in_selector")], 3),
+             digits = 4, row.names = FALSE, caption = "Selected pathways (first 3 rows)")
 ```
 
 Pass `out_dir` and `label` (e.g. `label = "DrugA_vs_DMSO_spec0.7"`) to also
 write, to a `Network_pathways` subfolder of `out_dir`:
-`pathways_<label>_all.csv` (tested pathways with p < 0.1),
-`pathways_<label>.csv` (one pathway per hit list) and
+`pathways_<label>.csv` (tested pathways with p < 0.1) and
 `pathways_<label>_pw_params.csv` (background size, pathway set, selector
 rule, ...). `networkGen`'s own output (`nodes_*`/`edges_*`/...) lands
 directly in that same `out_dir`.
@@ -98,7 +96,8 @@ Columns: `pw_id`, `pw_name`, `category` (top-level Reactome category),
 `n_hits` (k) and `hits` (the tested kinases in the pathway, `;`-joined),
 `pw_size_ukadb` (K, the pathway's background kinases), `p_value`, `fdr`,
 `in_selector` (p < 0.05 and >= 3 hits; when more than 20 pass, also FDR <
-0.3) and, in the one-per-hit-list table, `also_matches`.
+0.3; of several pathways with exactly the same hits only the one with the
+smallest p) and `also_matches` (the others with the same hits).
 
 `plot_pathway_heatmaps(comparisons, out_dir)` (or the folder wrapper
 `plot_pathway_heatmaps_dir()`) draws the selected pathways with their hit

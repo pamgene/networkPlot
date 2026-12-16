@@ -57,17 +57,16 @@ test_that("enrich_kinases() keeps one pathway per hit list: the smallest p, othe
   )
   res <- enrich_kinases(paste0("K", 1:6), pathway_table = pt, universe = universe_fixture(), csv_p_cutoff = 1,
                         selector_p = 1.01)
-  expect_setequal(res$all$pw_id[res$all$hits == "K1;K2;K3;K4;K5;K6"], c("A", "A_big"))
-  s <- res$short[res$short$hits == "K1;K2;K3;K4;K5;K6", ]
-  expect_equal(s$pw_id, "A")                     # smaller pathway -> smaller p
-  expect_equal(s$also_matches, "Pathway A_big")
+  same <- res$pathways[res$pathways$hits == "K1;K2;K3;K4;K5;K6", ]
+  expect_equal(same$pw_id, c("A", "A_big"))       # both stay in the table ...
+  expect_equal(same$in_selector, c(TRUE, FALSE))  # ... the smaller pathway, with the smaller p, is selected
+  expect_equal(same$also_matches, c("Pathway A_big", NA))
 })
 
-test_that("enrich_kinases(): `all` keeps every pathway with p < csv_p_cutoff, `short` only the selected ones", {
+test_that("enrich_kinases(): `pathways` keeps every pathway with p < csv_p_cutoff and marks the selected ones", {
   res <- enrich_kinases(c(paste0("K", 1:6), "K11"), pathway_table = pw_fixture(), universe = universe_fixture(), csv_p_cutoff = 1)
-  expect_true(any(!res$all$in_selector))
-  expect_true(nrow(res$short) > 0 && all(res$short$in_selector))
-  expect_setequal(res$short$pw_id, res$all$pw_id[res$all$in_selector])
+  expect_equal(res$pathways$pw_id[res$pathways$in_selector], "A")
+  expect_true(any(!res$pathways$in_selector))
 })
 
 test_that("enrich_kinases() switches the selector to FDR when more than selector_max pathways pass", {
@@ -77,7 +76,7 @@ test_that("enrich_kinases() switches the selector to FDR when more than selector
   expect_match(res$params$value[res$params$parameter == "selector_rule"], "FDR")
 })
 
-test_that("enrich_network() tests input kinases only and writes three CSVs", {
+test_that("enrich_network() tests input kinases only and writes two CSVs", {
   nodes <- data.frame(Protein = c(paste0("K", 1:5), "K11", "K12"), type = c(rep("Kinase", 5), "Kinase", "Hidden"),
                       prize = 1, LogFC = 1, degree = 1)
   d <- file.path(tempdir(), "enrich_network_test"); unlink(d, recursive = TRUE)
@@ -85,7 +84,7 @@ test_that("enrich_network() tests input kinases only and writes three CSVs", {
                         universe = universe_fixture(), csv_p_cutoff = 1)
   expect_equal(res$enrichment$hits[res$enrichment$pw_id == "B"], "K11")   # K12 is Hidden: not tested
   expect_setequal(list.files(file.path(d, "Network_pathways")),
-                  paste0("pathways_condA_spec0.7", c(".csv", "_all.csv", "_pw_params.csv")))
+                  paste0("pathways_condA_spec0.7", c(".csv", "_pw_params.csv")))
   expect_equal(res$params$value[res$params$parameter == "source"], "network input kinases")
 })
 
@@ -93,7 +92,7 @@ test_that("enrich_network() annotates selector pathways on input kinases and on 
   nodes <- data.frame(Protein = c(paste0("K", 1:6), "K7", "STEINER1"),
                       type = c(rep("Kinase", 6), "Hidden", "Hidden"), prize = 1, LogFC = 1, degree = 1)
   res <- enrich_network(nodes, pathway_table = pw_fixture(), universe = universe_fixture())
-  expect_true(res$short$in_selector[res$short$pw_id == "A"])
+  expect_true(res$pathways$in_selector[res$pathways$pw_id == "A"])
   expect_equal(res$nodes$pathway[res$nodes$Protein == "K1"], "Pathway A")
   expect_equal(res$nodes$pathway[res$nodes$Protein == "K7"], "Pathway A")   # connector, member of A
   expect_true(is.na(res$nodes$pathway[res$nodes$Protein == "STEINER1"]))
@@ -125,7 +124,7 @@ test_that("enrich_uka() tests exactly networkGen::uka_top()'s input kinases", {
   expect_setequal(res[["uka_A vs B_spec1"]]$nodes$name, expected$name)
   p <- res[["uka_A vs B_spec1"]]$params
   expect_equal(p$value[p$parameter == "source"], "UKA input kinases, no network")
-  expect_true(all(c("pathways_uka_A vs B_spec1.csv", "pathways_uka_A vs B_spec1_all.csv",
+  expect_true(all(c("pathways_uka_A vs B_spec1.csv",
                     "pathways_uka_A vs B_spec1_pw_params.csv") %in%
                     list.files(file.path(d, "UKA_pathways"))))
   expect_false(any(startsWith(list.files(file.path(d, "UKA_pathways")), "nodes_")))

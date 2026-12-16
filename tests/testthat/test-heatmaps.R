@@ -34,9 +34,9 @@ test_that("plot_pathway_heatmaps() wrapped: one figure per comparison, pair figu
                c3 = list(pathways = pw3, nodes = nodes_fixture_hm()))
   d <- file.path(tempdir(), "wrapped_test"); unlink(d, recursive = TRUE)
   expect_message(plot_pathway_heatmaps(cmps, d, min_kinases = 2), "c2 / c3")
-  expect_setequal(list.files(d, "\\.png$"), c("wrapped_c1.png", "wrapped_c2.png", "wrapped_c3.png"))
+  expect_setequal(list.files(d, "\\.png$"), c("c1_wrapped.png", "c2_wrapped.png", "c3_wrapped.png"))
   expect_setequal(list.files(file.path(d, "pairwise_overlaps")),
-                  c("wrapped_overlap_c1_vs_c2.png", "wrapped_overlap_c1_vs_c3.png"))
+                  c("c1_vs_c2_overlap_wrapped.png", "c1_vs_c3_overlap_wrapped.png"))
 })
 
 test_that("pair_groups: pair figures only within one group (e.g. UKA Supergroup)", {
@@ -45,7 +45,7 @@ test_that("pair_groups: pair figures only within one group (e.g. UKA Supergroup)
   d <- file.path(tempdir(), "wrapped_groups_test"); unlink(d, recursive = TRUE)
   plot_pathway_heatmaps(cmps, d, min_kinases = 2, pair_groups = c(c1 = "SgA", c2 = "SgA", c3 = "SgB", c4 = "SgB"))
   expect_setequal(list.files(file.path(d, "pairwise_overlaps")),
-                  c("wrapped_overlap_c1_vs_c2.png", "wrapped_overlap_c3_vs_c4.png"))
+                  c("c1_vs_c2_overlap_wrapped.png", "c3_vs_c4_overlap_wrapped.png"))
   expect_length(comparison_pairs(c("c1", "c2"), c(c1 = "SgA")), 0)   # no group -> no pair
   expect_length(comparison_pairs(c("c1", "c2", "c3")), 3)
 })
@@ -81,7 +81,7 @@ test_that("plot_pathway_heatmaps() needs ComplexHeatmap", {
   expect_error(plot_pathway_heatmaps(list(), tempfile()), "ComplexHeatmap")
 })
 
-test_that("plot_pathway_heatmaps_dir() reads network outputs, skipping _all and _pw_params", {
+test_that("plot_pathway_heatmaps_dir() reads network outputs, also of older runs (selected table + _all)", {
   skip_if_not_installed("ComplexHeatmap")
   d <- file.path(tempdir(), "heatmap_dir_test"); unlink(d, recursive = TRUE)
   dir.create(file.path(d, "Network_pathways"), recursive = TRUE)
@@ -91,7 +91,7 @@ test_that("plot_pathway_heatmaps_dir() reads network outputs, skipping _all and 
   readr::write_csv(nodes_fixture_hm(), file.path(d, "nodes_condA_spec0.7.csv"))   # networkGen output, flat
 
   out <- plot_pathway_heatmaps_dir(d, spec_cutoff = 0.7, min_kinases = 2)
-  expect_equal(list.files(out, "\\.png$"), "wrapped_condA.png")
+  expect_equal(list.files(out, "\\.png$"), "condA_wrapped.png")
 })
 
 test_that("plot_pathway_heatmaps_dir() reads a comparison without selected pathways (empty CSV)", {
@@ -107,9 +107,9 @@ test_that("plot_pathway_heatmaps_dir() reads a comparison without selected pathw
 
 test_that("plot_uka_pathway_heatmaps() draws enrich_uka()'s result with the UKA comparison names", {
   skip_if_not_installed("ComplexHeatmap")
-  uka_res <- list(`uka_A vs B_spec0.7` = list(short = pathways_fixture(),
+  uka_res <- list(`uka_A vs B_spec0.7` = list(pathways = pathways_fixture(),
                                                nodes = data.frame(name = paste0("K", 1:5), kinase_statistic = 1:5)))
   d <- file.path(tempdir(), "uka_heatmap_test"); unlink(d, recursive = TRUE)
   plot_uka_pathway_heatmaps(uka_res, d, min_kinases = 2)
-  expect_equal(list.files(d, "[.]png$"), "wrapped_A_vs_B.png")
+  expect_equal(list.files(d, "[.]png$"), "A_vs_B_wrapped.png")
 })

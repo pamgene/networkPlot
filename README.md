@@ -1,8 +1,9 @@
 # networkPlot
 
-Pathway-enrich and visualise a kinase network built by
-[networkGen](https://github.com/pamgene/networkGen) (PCSF), or pathway-enrich
-UKA data directly.
+Pathway-enrich a kinase network and draw its pathway heatmaps: PCSF networks
+built by [networkGen](https://github.com/pamgene/networkGen), SIGNOR networks
+(nodes CSV with `id`, `name`, `role`), or UKA data directly. Also draws the
+interactive page of PCSF networks.
 
 Two halves of one workflow:
 
@@ -18,10 +19,9 @@ Two halves of one workflow:
     (`filter_disease_pathways()`, judged with the run's kinase universe);
   - background: the UKAdb kinases (`ukadb_kinases()`), optionally restricted
     to the network's interactome, in at least one tested pathway;
-  - test: one-sided Fisher + Benjamini-Hochberg; two tables:
-    `pathways_<label>_all.csv` (every tested pathway with p < 0.1) and
-    `pathways_<label>.csv` (the selected pathways, one per hit list: the
-    smallest p, the others in `also_matches`).
+  - test: one-sided Fisher + Benjamini-Hochberg; one table,
+    `pathways_<label>.csv`: every tested pathway with p < 0.1, the selected
+    ones marked in `in_selector`.
 - **`plot_network()`** — the interactive `visNetwork` HTML, with every style
   choice on **`networkplot_theme()`** (node shapes per type, the diverging
   `LogFC` fill, high-degree highlighting, and edge boldness mapped from
@@ -31,6 +31,35 @@ Two halves of one workflow:
   comparisons with their shared pathways; `pair_groups` limits the pairs to
   one group, e.g. a UKA Supergroup), or `layout = "classic"`.
   `plot_uka_pathway_heatmaps()` draws them from `enrich_uka()`'s result.
+
+## How the pathway enrichment works
+
+For each pathway, the question is: are more of its kinases in the network than
+expected by chance? Four numbers decide that:
+
+| | Meaning | In the CSVs |
+|---|---|---|
+| **N** | background: UKAdb kinases that the network method knows (`interactome_ids`: STRING or SIGNOR; no restriction in UKA mode) and that are in at least one tested pathway | `background_size` (`_pw_params.csv`) |
+| **K** | background kinases in this pathway | `pw_size_ukadb` |
+| **n** | the network's input kinases that are in the background | `n_kin_tested` (`_pw_params.csv`) |
+| **k** | hits: input kinases of the network in this pathway | `n_hits` |
+
+- `p_value`: the probability of `k` or more hits by chance, one-sided Fisher,
+  `phyper(k - 1, K, N - K, n, lower.tail = FALSE)`. By chance you expect
+  `n * K / N` hits.
+- `fdr`: the p-value corrected for all tested pathways (Benjamini-Hochberg).
+- Tested: pathways with `K >= 3` (`min_pw_kin`).
+- Selected (`in_selector`): `p < 0.05` and `k >= 3` (`min_n_hits`); when more
+  than 20 pathways pass, also `fdr < 0.3`. Of several such pathways with
+  exactly the same hits, only the one with the smallest p is selected; its
+  `also_matches` names the others. The network page and the heatmaps show the
+  selected pathways.
+
+## Heatmap file names
+
+`<comparison>_wrapped.png`, and for two comparisons
+`pairwise_overlaps/<comparison 1>_vs_<comparison 2>_overlap_wrapped.png`. The
+`classic` layout writes `Kinase_Pathway_heatmap_<comparison>.png`.
 
 ## Development
 

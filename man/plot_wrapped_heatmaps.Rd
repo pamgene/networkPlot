@@ -23,7 +23,7 @@ plot_wrapped_heatmaps(
 
 \item{max_path_chars}{A pair figure whose full path would be longer
 (Windows' limit is 260) is named by the comparisons' numbers instead,
-\verb{wrapped_overlap_<i>_vs_<j>.png}, with a message naming the pair.}
+\verb{<i>_vs_<j>_overlap_wrapped.png}, with a message naming the pair.}
 
 \item{pair_groups}{See \code{\link[=plot_pathway_heatmaps]{plot_pathway_heatmaps()}}.}
 }
@@ -38,10 +38,10 @@ kinase in several pathways appears in each of their panels. Writes:
 }
 \details{
 \itemize{
-\item one figure per comparison, \verb{wrapped_<comparison>.png}: its selected
+\item one figure per comparison, \verb{<comparison>_wrapped.png}: its selected
 pathways, one row per panel;
 \item one figure per pair of comparisons,
-\verb{pairwise_overlaps/wrapped_overlap_<comparison 1>_vs_<comparison 2>.png}:
+\verb{pairwise_overlaps/<comparison 1>_vs_<comparison 2>_overlap_wrapped.png}:
 the pathways selected in both, two rows per panel; a kinase that is not
 a hit in one comparison is grey in that row. Pairs without a shared
 pathway get no figure; with \code{pair_groups}, only pairs within one group.

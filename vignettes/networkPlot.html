@@ -5691,9 +5691,10 @@ they are not drawn from the UKA kinase list.</p>
 depth per top-level category, bundled with the package. Mutant/defect
 pathways that only duplicate their normal counterpart are left out
 (<code>include_disease = &quot;specific&quot;</code>, see
-<code>filter_disease_pathways()</code>). Any table with
-<code>pathway_id</code>, <code>pathway_name</code>, <code>uniprot</code>
-can be passed as <code>pathway_table</code>.</li>
+<code>filter_disease_pathways()</code>), judged with the run’s own
+kinase universe. Any table with <code>pathway_id</code>,
+<code>pathway_name</code>, <code>uniprot</code> can be passed as
+<code>pathway_table</code>.</li>
 <li><strong>Background:</strong> the kinases UKA can predict
 (<code>ukadb_kinases()</code>), optionally restricted to the network’s
 interactome (<code>interactome_ids</code>), that belong to at least one
@@ -5703,76 +5704,17 @@ tested pathway (&gt;= 3 such kinases).</li>
 Benjamini-Hochberg over the tested pathways.</li>
 </ul>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">enrich_network</span>(nodes)</span></code></pre></div>
-<p><code>res$all</code> holds every tested pathway with p &lt; 0.1;
-<code>res$short</code> the selected pathways, one per hit list (the
-smallest p; the others with the same hits in
-<code>also_matches</code>):</p>
-<table>
-<caption>Selected pathways, one per hit list (first 3 rows)</caption>
-<colgroup>
-<col width="23%" />
-<col width="15%" />
-<col width="5%" />
-<col width="26%" />
-<col width="10%" />
-<col width="5%" />
-<col width="5%" />
-<col width="8%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th align="left">pw_name</th>
-<th align="left">category</th>
-<th align="right">n_hits</th>
-<th align="left">hits</th>
-<th align="right">pw_size_ukadb</th>
-<th align="right">p_value</th>
-<th align="right">fdr</th>
-<th align="left">in_selector</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="left">MAPK1/MAPK3 signaling</td>
-<td align="left">Signal Transduction</td>
-<td align="right">6</td>
-<td align="left">BRAF;MAP2K1;MAP2K2;MAPK1;MAPK3;RAF1</td>
-<td align="right">41</td>
-<td align="right">0e+00</td>
-<td align="right">0.0030</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="left">Signaling by NTRKs</td>
-<td align="left">Signal Transduction</td>
-<td align="right">5</td>
-<td align="left">BRAF;MAP2K1;MAP2K2;MAPK1;MAPK3</td>
-<td align="right">26</td>
-<td align="right">1e-04</td>
-<td align="right">0.0033</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="left">Intrinsic Pathway for Apoptosis</td>
-<td align="left">Programmed Cell Death</td>
-<td align="right">3</td>
-<td align="left">AKT1;MAPK1;MAPK3</td>
-<td align="right">6</td>
-<td align="right">1e-04</td>
-<td align="right">0.0059</td>
-<td align="left">TRUE</td>
-</tr>
-</tbody>
-</table>
+<p><code>res$pathways</code> holds every tested pathway with p &lt; 0.1;
+<code>in_selector</code> marks the selected ones:</p>
+<p>Table: Selected pathways (first 3 rows)</p>
 <p>Pass <code>out_dir</code> and <code>label</code>
 (e.g. <code>label = &quot;DrugA_vs_DMSO_spec0.7&quot;</code>) to also write, to a
 <code>Network_pathways</code> subfolder of <code>out_dir</code>:
-<code>pathways_&lt;label&gt;_all.csv</code> (tested pathways with p &lt;
-0.1), <code>pathways_&lt;label&gt;.csv</code> (one pathway per hit list)
-and <code>pathways_&lt;label&gt;_pw_params.csv</code> (background size,
-pathway set, selector rule, …). <code>networkGen</code>’s own output
-(<code>nodes_*</code>/<code>edges_*</code>/…) lands directly in that
-same <code>out_dir</code>.</p>
+<code>pathways_&lt;label&gt;.csv</code> (tested pathways with p &lt;
+0.1) and <code>pathways_&lt;label&gt;_pw_params.csv</code> (background
+size, pathway set, selector rule, …). <code>networkGen</code>’s own
+output (<code>nodes_*</code>/<code>edges_*</code>/…) lands directly in
+that same <code>out_dir</code>.</p>
 <p><code>enrich_uka()</code> runs the same enrichment on UKA data
 directly, without a network: per comparison it takes the input kinases
 exactly as networkGen selects them for a network
@@ -5788,8 +5730,9 @@ exactly as networkGen selects them for a network
 <code>;</code>-joined), <code>pw_size_ukadb</code> (K, the pathway’s
 background kinases), <code>p_value</code>, <code>fdr</code>,
 <code>in_selector</code> (p &lt; 0.05 and &gt;= 3 hits; when more than
-20 pass, also FDR &lt; 0.3) and, in the one-per-hit-list table,
-<code>also_matches</code>.</p>
+20 pass, also FDR &lt; 0.3; of several pathways with exactly the same
+hits only the one with the smallest p) and <code>also_matches</code>
+(the others with the same hits).</p>
 <p><code>plot_pathway_heatmaps(comparisons, out_dir)</code> (or the
 folder wrapper <code>plot_pathway_heatmaps_dir()</code>) draws the
 selected pathways with their hit kinases, filled with the kinase

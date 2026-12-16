@@ -4,7 +4,7 @@
 \alias{join_pathway_column}
 \title{Join a \code{pathway} column (","-joined selector pathway names) onto \code{nodes}}
 \usage{
-join_pathway_column(nodes, uniprot, short, pathway_table)
+join_pathway_column(nodes, uniprot, pathways, pathway_table)
 }
 \description{
 Commas inside a pathway name are dropped: \code{\link[=plot_network]{plot_network()}} splits on ",".

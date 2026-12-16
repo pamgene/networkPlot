@@ -21,9 +21,9 @@ plot_pathway_heatmaps_dir(res_dir, spec_cutoff, out_dir = NULL, ...)
 \code{out_dir}, invisibly.
 }
 \description{
-Discovers the selected-pathway tables
+Discovers the pathway tables
 \verb{Network_pathways/pathways_<comparison>_spec<cutoff>.csv} (\code{\link[=enrich_network]{enrich_network()}};
-not \verb{_all} / \verb{_pw_params}) and the matching networkGen nodes CSVs
+not \verb{_pw_params}; the selected pathways, \code{in_selector}, are drawn) and the matching networkGen nodes CSVs
 \verb{nodes_<comparison>_spec<cutoff>.csv} in \code{res_dir}, builds the
 \code{comparisons} list, and calls \code{\link[=plot_pathway_heatmaps]{plot_pathway_heatmaps()}}. For UKA mode use
 \code{\link[=plot_uka_pathway_heatmaps]{plot_uka_pathway_heatmaps()}}.

@@ -5,10 +5,10 @@
 #' side and wrapped into rows of at most `max_row_cells` kinase columns. A
 #' kinase in several pathways appears in each of their panels. Writes:
 #'
-#' - one figure per comparison, `wrapped_<comparison>.png`: its selected
+#' - one figure per comparison, `<comparison>_wrapped.png`: its selected
 #'   pathways, one row per panel;
 #' - one figure per pair of comparisons,
-#'   `pairwise_overlaps/wrapped_overlap_<comparison 1>_vs_<comparison 2>.png`:
+#'   `pairwise_overlaps/<comparison 1>_vs_<comparison 2>_overlap_wrapped.png`:
 #'   the pathways selected in both, two rows per panel; a kinase that is not
 #'   a hit in one comparison is grey in that row. Pairs without a shared
 #'   pathway get no figure; with `pair_groups`, only pairs within one group.
@@ -25,7 +25,7 @@
 #' @param max_row_cells Maximum kinase columns per row of panels.
 #' @param max_path_chars A pair figure whose full path would be longer
 #'   (Windows' limit is 260) is named by the comparisons' numbers instead,
-#'   `wrapped_overlap_<i>_vs_<j>.png`, with a message naming the pair.
+#'   `<i>_vs_<j>_overlap_wrapped.png`, with a message naming the pair.
 #' @param pair_groups See [plot_pathway_heatmaps()].
 #'
 #' @return The written file paths, invisibly.
@@ -41,7 +41,7 @@ plot_wrapped_heatmaps <- function(hits, out_dir, max_row_cells = 40, max_path_ch
 
   files <- character()
   for (cmp in comps) {
-    f <- file.path(out_dir, paste0("wrapped_", safe(cmp), ".png"))
+    f <- file.path(out_dir, paste0(safe(cmp), "_wrapped.png"))
     draw_wrapped_figure(hits[hits$comparison == cmp, ], cmp, f, cmp, col_fun, max_row_cells)
     files <- c(files, f)
   }
@@ -56,10 +56,10 @@ plot_wrapped_heatmaps <- function(hits, out_dir, max_row_cells = 40, max_path_ch
         next
       }
       dir.create(pair_dir, showWarnings = FALSE, recursive = TRUE)
-      f <- file.path(pair_dir, paste0("wrapped_overlap_", safe(pr[1]), "_vs_", safe(pr[2]), ".png"))
+      f <- file.path(pair_dir, paste0(safe(pr[1]), "_vs_", safe(pr[2]), "_overlap_wrapped.png"))
       if (nchar(normalizePath(f, mustWork = FALSE)) > max_path_chars) {
         # Windows can't write paths over 260 characters: number the pair instead
-        f <- file.path(pair_dir, sprintf("wrapped_overlap_%d_vs_%d.png", match(pr[1], comps), match(pr[2], comps)))
+        f <- file.path(pair_dir, sprintf("%d_vs_%d_overlap_wrapped.png", match(pr[1], comps), match(pr[2], comps)))
         message("Path too long, overlap figure of '", pr[1], "' and '", pr[2], "' written as ", basename(f))
       }
       draw_wrapped_figure(hits[hits$comparison %in% pr & hits$pw_id %in% shared, ], pr, f,

@@ -113,9 +113,9 @@ plot_pathway_heatmaps <- function(comparisons, out_dir, layout = c("wrapped", "c
 
 #' Draw the kinase-pathway heatmaps for one result folder
 #'
-#' Discovers the selected-pathway tables
+#' Discovers the pathway tables
 #' `Network_pathways/pathways_<comparison>_spec<cutoff>.csv` ([enrich_network()];
-#' not `_all` / `_pw_params`) and the matching networkGen nodes CSVs
+#' not `_pw_params`; the selected pathways, `in_selector`, are drawn) and the matching networkGen nodes CSVs
 #' `nodes_<comparison>_spec<cutoff>.csv` in `res_dir`, builds the
 #' `comparisons` list, and calls [plot_pathway_heatmaps()]. For UKA mode use
 #' [plot_uka_pathway_heatmaps()].
@@ -170,7 +170,7 @@ plot_pathway_heatmaps_dir <- function(res_dir, spec_cutoff, out_dir = NULL, ...)
 #' @return `out_dir`, invisibly.
 #' @export
 plot_uka_pathway_heatmaps <- function(uka_res, out_dir, ...) {
-  comparisons <- lapply(uka_res, function(r) list(pathways = r$short, nodes = r$nodes))
+  comparisons <- lapply(uka_res, function(r) list(pathways = r$pathways, nodes = r$nodes))
   names(comparisons) <- sub("_spec[^_]*$", "", sub("^uka_", "", names(uka_res)))
   plot_pathway_heatmaps(comparisons, out_dir, ...)
 }
